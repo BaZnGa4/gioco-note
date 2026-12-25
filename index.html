@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Che nota è?</title>
+<meta name="claude:search" content="Gioco musicale per bambini che studiano pianoforte, con tre esercizi: leggere la nota sul pentagramma e suonare il tasto, ascoltare una nota e trovarla sulla tastiera, scrivere la nota sul pentagramma. Si sceglie prima l'esercizio, poi tutte le impostazioni: chiave di violino, di basso o insieme, estensione, note in gioco, note a colori o nere, faccina, tasti colorati o con il nome o senza, numero di note, aiuto, velocità, melodia finale, suono e voce. Ogni nota esce una volta sola, la voce si può ripetere, la nota si spaventa quando si sbaglia. Sembra un pianoforte di legno chiaro con lo spartito sul leggio.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--wood:light-dark(#e4d2b4,#2a211b);--wood2:light-dark(#d3bd99,#392d25);--edge:light-dark(#b99f78,#15100d);--on:light-dark(#2a211b,#f3e9da);--on2:light-dark(#5b4a3a,#bfae9a);
+--ink:#211c2b;--ink2:#5d5666;--paper:#fdfaf2;--paper2:#ece6d9;--line:#211c2b30;--ease:cubic-bezier(.22,1,.36,1);
+--do:#d81f26;--re:#ffd21f;--mi:#2fb84a;--fa:#ff8a1f;--sol:#1f66d6;--la:#ff8cc6;--si:#8a3fd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--wood);color:var(--on);font:400 16px/1.5 Lexend,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="pick">
+<style>
+main{height:100%;min-height:360px;display:flex;flex-direction:column}
+.in{width:100%;max-width:960px;margin-inline:auto;padding-inline:16px}
+header{display:flex;align-items:center;gap:12px;padding-block:12px;min-height:68px}
+h1{margin:0;flex:1;font-size:28px;line-height:1.15;font-weight:500}
+#back{min-height:44px;padding:0 16px 0 10px;border-radius:10px;background:var(--wood2);color:var(--on);display:flex;align-items:center;gap:4px;font-weight:500;flex:none}
+#back svg{width:20px;height:20px}
+.pick #back{display:none}
+</style>
+<main>
+<header class="in"><button id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backt">Menu</span></button><h1 id="title">Che nota è?</h1></header>
+<style>
+#desk{flex:1 1 0;min-height:140px;display:flex}
+:is(.home,.pick,.prof) #desk{padding-bottom:16px}:is(.home,.pick,.prof) #sheet{border-radius:8px}
+#sheet{flex:1;position:relative;background:var(--paper);color:var(--ink);border-radius:8px 8px 0 0;display:flex;flex-direction:column;padding:8px 8px 12px;overflow:hidden}
+#staff{flex:1 1 0;width:100%;min-height:0;display:block}
+#staff.tap{cursor:pointer;touch-action:none}
+#staff:focus-visible{outline-color:var(--ink);outline-offset:-3px}
+.mel{display:flex;flex-wrap:wrap;justify-content:center;gap:6px clamp(6px,2vw,14px)}
+.mel i{width:20px;height:14px;border-radius:50%;transform:rotate(-18deg);border:2px solid #211c2b2e;transition:transform .16s var(--ease)}
+.mel .g{background:var(--c);border-color:var(--ink)}.mel .s{border:4px solid var(--c)}
+.mel .now{transform:rotate(-18deg) scale(1.5)}
+.ok{animation:hop .4s var(--ease)}
+.scared{animation:shake .45s ease-in-out}
+.hint{animation:blink 1.1s ease-in-out infinite}
+.fade{animation:fade 1.2s ease-in forwards}
+@keyframes hop{40%{transform:translateY(-10px)}}
+@keyframes shake{15%{transform:translateX(-5px)}35%{transform:translateX(5px)}55%{transform:translateX(-4px)}75%{transform:translateX(3px)}}
+@keyframes blink{50%{opacity:.2}}
+@keyframes fade{60%{opacity:.8}100%{opacity:0}}
+#play{position:absolute;left:66%;top:calc(50% - 16px);transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transition:transform .14s var(--ease)}
+#play:active{transform:translate(-50%,-50%) scale(.94)}
+#play svg{width:40px;height:40px}
+#play[hidden]{display:none}
+/* mentre suona, l'altoparlante si inverte: si vede che sta suonando */
+#play.on{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 4px var(--ink)}
+#end{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:16px;text-align:center;overflow:auto}
+#end[hidden]{display:none}
+#fin{font-size:32px;line-height:1.15;font-weight:500}#end p{margin:0;color:var(--ink2);max-width:36rem}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.go{min-height:52px;padding:0 24px;border-radius:10px;background:var(--ink);color:#fff;font-size:18px;font-weight:500;flex:none;transition:transform .14s var(--ease)}
+.go:active{transform:scale(.97)}.go:disabled{opacity:.45;transform:none}
+.go.alt{background:var(--paper2);color:var(--ink)}
+#fall{background:var(--wood2);border-top:12px solid var(--edge);display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 16px;min-height:64px}
+#msg{margin:0;flex:1;text-align:center;font-size:20px;line-height:26px;font-weight:500}
+#rep{flex:none;min-height:48px;padding:0 16px 0 12px;border-radius:10px;background:var(--paper);color:var(--ink);display:flex;align-items:center;gap:6px;font-weight:500;transition:transform .14s var(--ease)}
+#rep:active{transform:scale(.95)}#rep svg{width:24px;height:24px}
+#rep[hidden]{display:none}
+@media(max-width:520px){#rep span{display:none}#rep{padding:0 12px}#msg{font-size:18px}}
+#start{width:min(360px,100%)}
+#ok{min-width:150px}#ok[hidden]{display:none}
+body:not(.game) :is(#staff,#mel,#play,#end,#msg,#rep,#ok,#bed){display:none}
+:is(.home,.pick,.prof) #fall,.game #start,.game #menu{display:none}
+/* Trova il do: al posto del pentagramma il nome della nota da cercare */
+#big,#seq{display:none}
+.game[data-ex=trova] #staff,.game[data-ex=eco] #staff{visibility:hidden}
+.game[data-ex=trova] #big{display:grid;position:absolute;inset:0 0 40px;place-items:center;font-size:clamp(56px,14vh,120px);line-height:1;font-weight:500}
+/* Eco: l'altoparlante al centro e sotto i pallini della sequenza */
+.game[data-ex=eco] #play{left:50%;top:calc(50% - 40px)}
+.game[data-ex=eco] #seq{display:flex;position:absolute;left:0;right:0;top:calc(50% + 24px);justify-content:center;flex-wrap:wrap;gap:12px;padding:0 16px}
+#seq i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}#seq i.f{background:var(--ink)}
+</style>
+<style>
+#menu{position:absolute;inset:0;overflow:auto;padding:16px}
+.wrap{max-width:720px;margin:0 auto}
+/* scelta dell'esercizio: le schede riempiono il foglio, in colonna se è più alto che largo */
+.cards{min-height:100%;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(184px,1fr);gap:16px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(220px,1fr)}}
+@media(min-width:600px) and (min-aspect-ratio:6/5){.cards{grid-template-columns:repeat(3,1fr)}}
+@media(min-aspect-ratio:2/1){.cards{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(200px,1fr)}}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;border-radius:16px;background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--ink);overflow:hidden;transition:background .14s,transform .14s var(--ease)}
+.card:hover{background:var(--paper2)}.card:active{transform:scale(.98)}
+.card svg{flex:1 1 0;width:100%;min-height:0}
+.card b{font-size:24px;line-height:1.2;font-weight:500;text-align:center}
+@media(min-width:600px){.card b{font-size:32px}}
+@media(min-aspect-ratio:2/1){.card b{font-size:20px}.cards .card{padding:8px}}
+/* animazioni delle scene: il tasto che si abbassa, la nota che va al suo posto */
+.press{animation:press 2s ease-in-out infinite}
+@keyframes press{0%,30%,100%{transform:none}40%,70%{transform:translateY(5px)}}
+/* Eco: tre tasti che si abbassano uno dopo l'altro */
+.p1,.p2,.p3{animation:seqp 2.4s ease-in-out infinite}.p2{animation-delay:.5s}.p3{animation-delay:1s}
+@keyframes seqp{0%,8%{transform:none}12%,26%{transform:translateY(5px)}30%,100%{transform:none}}
+.drop{animation:drop 2.4s var(--ease) infinite}
+@keyframes drop{0%,15%{transform:translateY(-34px)}55%,100%{transform:none}}
+.lead{margin:0 0 16px;font-size:24px;line-height:1.2;font-weight:500}
+/* scelta dell'allievo */
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.who button{min-height:72px;padding:12px 16px;border-radius:12px;background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--ink);text-align:left;display:grid;gap:2px;align-content:center}
+.who button:hover{background:var(--paper2)}
+.who b{font-size:20px;line-height:1.2;font-weight:500;overflow-wrap:anywhere}.who span{font-size:14px;line-height:1.3;color:var(--ink2)}
+.add{margin-top:24px}.add label{display:block;margin-bottom:8px;font-size:15px;font-weight:500;color:var(--ink2)}
+.add div{display:flex;gap:8px}.add .go{min-height:52px}
+.add input{flex:1;min-height:52px;padding:0 16px;border:0;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);background:#fff;color:var(--ink);font:inherit;font-size:18px}
+.add input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.add p{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--ink2)}
+.wide{width:100%;margin-top:16px}
+/* pagina dell'insegnante */
+.stu{padding:16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:8px}
+.stuh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:8px}
+.stuh b{font-size:20px;line-height:1.2;font-weight:500;overflow-wrap:anywhere}.stuh span{font-size:14px;color:var(--ink2)}
+.res{margin-bottom:8px}.res h3{margin:0 0 4px;font-size:15px;font-weight:500;color:var(--ink2)}.res p{margin:0;font-size:15px;line-height:1.4}.res b{font-weight:500}
+.warn{margin:8px 0;font-size:15px;line-height:1.4}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tg{min-height:48px;padding:0 16px;border-radius:10px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:15px}
+.tg:hover{background:var(--paper2)}.tg:disabled{opacity:.45}
+.tg.danger{background:var(--ink);color:#fff;font-weight:500}
+.note{margin:16px 0 0;padding:12px 16px;border-radius:10px;background:var(--paper2);font-size:15px;line-height:1.4}
+.imp{margin-top:16px;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink)}
+.imp h3{margin:0 0 8px;font-size:17px;font-weight:500}.imp p{margin:0 0 8px;font-size:15px;line-height:1.4}.imp b{font-weight:500}
+.imp .seg button{padding:6px}.imp small{font-size:13px;color:var(--ink2)}
+/* proposta all'insegnante a fine partita */
+.prop{max-width:36rem;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink);text-align:left}
+#end .prop p{margin:0 0 12px;color:var(--ink);font-size:16px}
+.prop[hidden]{display:none}
+.teach{margin:0 0 16px;font-size:15px;line-height:1.4;color:var(--ink2)}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:8px}
+.lv button{min-height:64px;padding:8px 16px;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-align:left;display:grid;gap:2px}
+.lv b{font-size:17px;line-height:1.2;font-weight:500}.lv span{font-size:14px;line-height:1.3;color:var(--ink2)}
+.lv [aria-pressed=true]{background:var(--paper2);box-shadow:inset 0 0 0 2px var(--ink)}
+details{margin-top:24px;border-top:1px solid var(--line)}
+summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-size:20px;line-height:1.2;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary svg{width:24px;height:24px;transition:transform .2s var(--ease)}details[open] summary svg{transform:rotate(180deg)}
+summary:focus-visible{outline-color:var(--ink)}
+.grp{margin:24px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:17px;line-height:1.2;font-weight:500}
+.grp.first{margin-top:8px;padding-top:0;border:0}
+.sec{margin-bottom:16px}
+.sec h3{margin:0 0 8px;font-size:15px;line-height:1.3;font-weight:500;color:var(--ink2)}
+.sec p{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--ink2)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--paper2);border-radius:12px;padding:4px}
+.seg button{min-height:44px;padding:0 6px;border-radius:9px;background:none;color:var(--ink2);font-size:15px;line-height:1.2}
+.seg [aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:500;box-shadow:0 1px 3px #211c2b30}
+.seg button:disabled{opacity:.6}
+.chips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.chip{min-height:56px;padding:4px 0;border-radius:10px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;line-height:1}
+.chip i{width:20px;height:14px;border-radius:50%;transform:rotate(-18deg);border:2px dashed #211c2b50}
+.chip[aria-pressed=true]{background:var(--paper2);color:var(--ink);font-weight:500}
+.chip[aria-pressed=true] i,.chip.c i{background:var(--c);border:2px solid var(--ink)}
+.mini{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mini button{min-height:44px;padding:0 14px;border-radius:9px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:14px}
+.rng{display:grid;gap:8px 16px;padding:8px 12px 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:8px}
+.rng svg{width:100%;max-width:240px;height:92px;justify-self:center;display:block}
+.st{display:grid;gap:2px;justify-items:center}
+.st>span{font-size:13px;color:var(--ink2)}
+.st>div{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;width:100%;max-width:240px}
+.st button{height:44px;border-radius:10px;background:var(--paper2);color:var(--ink);font-size:24px;line-height:1}
+.st button:disabled{opacity:.3}
+.st b{text-align:center;font-weight:500;font-size:16px;line-height:1.2}
+@media(min-width:600px){.rng{grid-template-columns:220px 1fr 1fr;align-items:center}}
+.kp{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#120e0c;padding:3px 3px 5px;border-radius:6px;height:68px;max-width:340px;margin:8px auto 0}
+.kp i{font-style:normal;position:relative;background:#fffdf8;border-radius:0 0 4px 4px}
+.kp b{position:absolute;inset:auto 2px 2px;height:46%;border-radius:3px;background:var(--c);color:var(--t);font-size:12px;font-weight:500;display:grid;place-items:center}
+.kp[data-t=nome] b{background:none;color:var(--ink);font-weight:500}.kp[data-t=vuoti] b,.kp .x b{display:none}
+.face{display:flex;justify-content:center;gap:16px;margin-top:8px}.face svg{width:64px;height:48px}
+</style>
+<div id="desk" class="in"><section id="sheet"><div id="menu"></div><svg id="staff" role="img"></svg>
+<button id="play" aria-label="Ascolta di nuovo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+<div id="big" aria-hidden="true"></div><div id="seq" role="img"></div>
+<div class="mel" id="mel" role="img"></div>
+<div id="end" hidden><div id="fin"></div><div class="mel" id="mel2" aria-hidden="true"></div><p id="rip"></p><div id="prop" class="prop" hidden><p id="propt"></p><div class="btns"><button class="go" id="propy"></button><button class="go alt" id="propn">Non ora</button></div></div><div class="btns"><button class="go" id="again">Gioca ancora</button><button class="go alt" id="tomenu">Impostazioni</button></div></div></section></div>
+<div id="fall"><button id="rep" aria-label="Ripeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span>Ripeti</span></button><p id="msg" role="status"></p><button class="go" id="ok" hidden disabled>Conferma</button><button class="go" id="start">Inizia</button></div>
+<style>
+#bed{background:#120e0c;padding-top:4px;border-bottom:12px solid var(--wood2)}
+#keys{--n:7;position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;height:clamp(132px,34vh,300px);max-width:960px;margin:auto;padding:0 4px 8px}
+.k{position:relative;background:#fffdf8;border-radius:0 0 8px 8px;padding:0;box-shadow:0 6px 0 #cfc6b6;transition:transform .14s var(--ease),box-shadow .14s var(--ease),background .14s}
+.k span{position:absolute;inset:auto 4px 4px;height:39%;border-radius:4px;background:var(--c);color:var(--t);display:grid;place-items:center;font-size:clamp(14px,calc(40vw / var(--n)),34px);line-height:1;font-weight:500;transition:opacity .16s var(--ease)}
+.n.lit{background:#8a7f93;border-color:#b3a8bb}
+.k.c4::after{content:"";position:absolute;left:50%;bottom:calc(39% + 12px);width:12px;height:12px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.k.sel,.k.ref{transform:translateY(4px);box-shadow:inset 0 0 0 4px var(--ink),0 2px 0 #cfc6b6}
+#keys[data-t=nome] .k span{background:none;color:var(--ink);font-weight:500}
+#keys[data-t=vuoti] .k span{display:none}
+.k:disabled span{display:none}
+.k:not(:disabled):active,.k.down{transform:translateY(4px);box-shadow:0 2px 0 #cfc6b6}
+.k.no{background:#ebe5da}.k.no span{opacity:.22}
+.k.hint{animation:dip .6s var(--ease) 3;box-shadow:inset 0 0 0 4px var(--ink),0 6px 0 #cfc6b6}
+.k.tgt{transform:translateY(4px);box-shadow:inset 0 0 0 4px var(--ink),0 2px 0 #cfc6b6}
+.k:focus-visible{outline-offset:-6px;outline-color:var(--ink);z-index:1}
+@keyframes dip{40%{transform:translateY(5px);box-shadow:inset 0 0 0 4px var(--ink),0 1px 0 #cfc6b6}}
+.n{position:absolute;top:0;width:calc(100% / var(--n) * .58);height:54%;transform:translateX(-50%);background:#1b1719;border-radius:0 0 5px 5px;border:solid #37312f;border-width:0 3px 9px;pointer-events:none;z-index:2}
+/* telefono in orizzontale: messaggio e Ripeti salgono nella barra in alto, il pentagramma prende lo spazio */
+@media(max-height:500px) and (orientation:landscape){
+  main{position:relative}
+  .game header{min-height:52px;padding-block:4px}.game h1{display:none}
+  .game #fall{position:absolute;top:4px;left:140px;right:16px;height:44px;min-height:0;padding:0;border:0;background:none;justify-content:flex-end;color:var(--on)}
+  .game #msg{flex:1;text-align:right;font-size:17px;line-height:22px}
+  .game #fall .go,.game #rep{min-height:44px}
+  .game #sheet{border-top:0}
+}
+@media(max-height:480px){main{min-height:330px}header{padding-block:4px;min-height:52px}#desk{min-height:100px}#sheet{padding:4px 8px 8px}#fall{border-top-width:6px;min-height:0;padding-block:4px}#msg{font-size:17px}#keys{height:110px}#bed{border-bottom-width:4px}}
+</style>
+<input type="file" id="file" hidden>
+<div id="bed"><div id="keys" role="group" aria-label="Tastiera"></div></div>
+</main>
+<script>{
+const $=i=>document.getElementById(i),N=['Do','Re','Mi','Fa','Sol','La','Si'],K=['do','re','mi','fa','sol','la','si'],DARK='#1d1a47',GREY='#a39cab',
+T=['#fff',DARK,DARK,DARK,'#fff',DARK,'#fff'],S=26,BOT=202,H2=S/2,
+G={v:{p:'M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z',y:BOT-S,base:30,min:26,max:42,def:[28,39],defI:[28,35],nome:'violino',t:'Violino'},
+   b:{p:'M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -316 243 -472 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C271 -510 531 -332 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z',y:BOT-3*S,base:18,min:14,max:30,def:[17,28],defI:[21,28],nome:'basso',t:'Basso'}},
+// per aggiungere un esercizio: una voce qui e un ramo in ask, draw, answer e opts
+EX={
+  trova:{t:'Trova il do',s:'Trova il do',d:'Tastiera senza nomi né colori. Il bambino cerca il do guardando i gruppi di due e di tre tasti neri. Va bene qualunque do. Quando il do è sicuro si aggiungono le altre note.'},
+  eco:{t:'Eco',s:'Eco',d:'Il pianoforte suona una sequenza abbassando i tasti, il bambino la ripete quando è finita. Si parte da 2 note e a ogni sequenza giusta se ne aggiunge una. Se sbaglia la riascolta, senza perdere la partita.'},
+  ascolta:{t:'Ascolta e suona',s:'Ascolta',d:'Il pianoforte suona il do e poi una nota. Il bambino prova i tasti e conferma quello giusto.'},
+  leggi:{t:'Leggi la nota',s:'Leggi',d:'Appare una nota sul pentagramma e il bambino suona il tasto giusto.'},
+  scrivi:{t:'Scrivi la nota',s:'Scrivi',d:'Il bambino sente il nome di una nota e la mette sul pentagramma, in qualunque ottava.'}},
+OK=['Sì','Giusto','Esatto'],WAIT={lento:2800,norm:1800,veloce:1100},
+// livelli pronti: ogni livello imposta questi campi, il resto non cambia
+ALL=[1,1,1,1,1,1,1],
+LV={
+  inizio:{t:'Inizio',d:'Poche note, tutto a colori',v:{on:[1,1,1,1,1,0,0],onA:[1,0,1,0,1,0,0],col:ALL,tasti:'col',len:5,aiuto:1,vel:'lento',rng:{v:[28,32],b:[21,25]},rngI:{v:[28,32],b:[21,25]}}},
+  medio:{t:'Medio',d:'Più note, tasti con il nome',v:{on:ALL,onA:[1,1,1,1,1,0,0],col:ALL,tasti:'nome',len:10,aiuto:2,vel:'norm',rng:{v:[28,39],b:[17,28]},rngI:{v:[28,35],b:[21,28]}}},
+  nero:{t:'Senza colori',d:'Note nere, tasti con il nome',v:{on:ALL,onA:ALL,col:[0,0,0,0,0,0,0],tasti:'nome',len:10,aiuto:2,vel:'norm',rng:{v:[28,39],b:[17,28]},rngI:{v:[28,35],b:[21,28]}}}},
+// come cambiano i livelli in Trova il do ed Eco (titolo, descrizione e campi in più)
+LVX={
+  trova:{inizio:{d:'Solo il do, aiuto dopo 1 errore',v:{onT:[1,0,0,0,0,0,0]}},medio:{d:'Do e fa, i due punti di partenza',v:{onT:[1,0,0,1,0,0,0]}},nero:{t:'Tutte le note',d:'Tutte le note da trovare',v:{onT:ALL}}},
+  eco:{inizio:{d:'Do–sol, si parte dal do, di grado o di terza, fino a 4 note',v:{ecoMax:4,ecoSalto:'terza'}},medio:{d:'Dentro un’ottava, salti fino alla quinta, fino a 5 note',v:{ecoMax:5,ecoSalto:'quinta'}},nero:{t:'Sequenze lunghe',d:'Salti fino all’ottava, fino a 6 note',v:{ecoMax:6,ecoSalto:'ottava'}}}},
+// impostazioni: valore predefinito e valori ammessi
+DEF={ex:['leggi',Object.keys(EX)],clef:['vb',['v','b','vb']],tasti:['col',['col','nome','vuoti']],len:[10,[5,10,15,20]],aiuto:[2,[0,1,2]],
+  vel:['norm',['lento','norm','veloce']],ott:[0,[0,1]],ecoMax:[5,[3,4,5,6,8]],ecoSalto:['quinta',['terza','quinta','ottava']],mel:[1,[0,1]],faccia:[1,[0,1]],show:[1,[0,1]],tgt:[1,[0,1]],snd:[1,[0,1]],voi:[1,[0,1]]};
+
+/* allievi: restano solo su questo dispositivo (localStorage, chiave chenota-allievi), non vanno a nessun servizio */
+const SK='chenota-allievi',MAXN=24,
+  clone=o=>JSON.parse(JSON.stringify(o)),
+  num=(x,max=1e6)=>Number.isFinite(x)&&x>=0?Math.min(max,Math.floor(x)):0,
+  when=x=>Number.isFinite(x)&&x>0?x:null,
+  // ogni allievo ha un codice interno: due allievi con lo stesso soprannome non si confondono
+  newId=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+let ST={v:1,students:{},salvato:null},cur=null,saveFail=false;
+const stu=()=>cur&&ST.students[cur]||null;
+// risultati nota per nota: ok (giuste al primo colpo), err (errori), streak (giuste di seguito in Leggi),
+// debt (fa uscire la nota più spesso, scende con le risposte giuste), blk (errori da quando la nota è nera),
+// wait e waitB: dopo "Non ora" la stessa proposta torna solo con 3 risposte giuste (o 3 errori) in più
+function tidyStats(o){
+  const out={};if(!o||typeof o!=='object')return out;
+  for(const ex in EX){const t=o[ex];if(!t||typeof t!=='object')continue;const r={};
+    for(const k in t)if(/^[vb]?[0-6]$/.test(k)&&t[k]&&typeof t[k]==='object'){const z=t[k];r[k]={ok:num(z.ok),err:num(z.err),streak:num(z.streak,999),debt:num(z.debt,9),blk:num(z.blk,999),wait:num(z.wait,999),waitB:num(z.waitB,999)}}
+    out[ex]=r}
+  return out;
+}
+function tidyStudent(x){
+  if(!x||typeof x!=='object'||typeof x.id!=='string'||!/^[\w-]{4,64}$/.test(x.id)||typeof x.nome!=='string')return null;
+  const nome=x.nome.replace(/\s+/g,' ').trim().slice(0,MAXN);if(!nome)return null;
+  const s0=x.set&&typeof x.set==='object'?x.set:{},by={};
+  if(s0.byEx&&typeof s0.byEx==='object')for(const ex in EX){const t=tidy(s0.byEx[ex],ex);if(t)by[ex]=t}
+  // mod: ultima modifica a impostazioni o risultati (nei file vecchi manca, si usa l'ultima partita)
+  return {id:x.id,nome,creato:when(x.creato),ultima:when(x.ultima),mod:when(x.mod),set:{ex:EX[s0.ex]?s0.ex:'leggi',byEx:by},stats:tidyStats(x.stats)};
+}
+function loadStore(){
+  // si prova subito a scrivere: se non si può, la scelta dell'allievo e la pagina dell'insegnante lo dicono
+  try{localStorage.setItem(SK+'-prova','1');localStorage.removeItem(SK+'-prova')}catch{saveFail=true}
+  let raw=null;try{raw=localStorage.getItem(SK)}catch{}
+  if(!raw)return;
+  try{const o=JSON.parse(raw);if(!o||typeof o!=='object')throw 0;
+    const list=Array.isArray(o.students)?o.students:Object.values(o.students||{}),students={};
+    for(const x of list){const t=tidyStudent(x);if(t)students[t.id]=t}
+    ST={v:1,students,salvato:when(o.salvato)}}
+  // dati rovinati: se ne tiene una copia a parte e si riparte senza allievi, il gioco funziona lo stesso
+  catch{try{localStorage.setItem(SK+'-rovinato',raw)}catch{}ST={v:1,students:{},salvato:null}}
+}
+function saveStore(){try{localStorage.setItem(SK,JSON.stringify(ST));saveFail=false}catch{saveFail=true}}
+// la versione più recente di un allievo: ultima partita o ultima modifica
+const agg=s=>Math.max(s.ultima||0,s.mod||0,s.creato||0);
+
+/* impostazioni: ogni allievo, e anche "Senza profilo", ha impostazioni separate per esercizio */
+// on: note in gioco; onA: note in gioco in Ascolta (all'inizio do, mi, sol); onT: note da trovare in Trova il do
+// rng: estensione con una chiave; rngI: estensione con Insieme
+function blank(ex){
+  const p={on:[...ALL],onA:[1,0,1,0,1,0,0],onT:[1,0,0,0,0,0,0],col:[...ALL],rng:{},rngI:{}};
+  for(const k in DEF)p[k]=DEF[k][0];
+  for(const c in G){p.rng[c]=[...G[c].def];p.rngI[c]=[...G[c].defI]}
+  p.ex=ex;return p;
+}
+function withLevel(p,k){const x=LVX[p.ex]?.[k]||{};for(const [f,val] of Object.entries({...LV[k].v,...(x.v||{})}))p[f]=clone(val);return p}
+// impostazioni salvate, anche vecchie o rovinate, riportate a valori validi; null se non ci sono
+function tidy(s,ex){
+  if(!s||typeof s!=='object'||Array.isArray(s))return null;
+  const p=blank(ex);
+  for(const k in DEF)if(DEF[k][1].includes(s[k]))p[k]=s[k];
+  for(const k of ['on','onA','onT','col'])if(Array.isArray(s[k])&&s[k].length===7)p[k]=s[k].map(x=>x?1:0);
+  // le estensioni salvate restano, ma dentro i limiti della chiave
+  for(const [k,dk] of [['rng','def'],['rngI','defI']]){const r0=s[k]&&typeof s[k]==='object'?s[k]:{};for(const c in G){
+    const r=r0[c],g=G[c];let v=Array.isArray(r)&&r.length===2&&r.every(Number.isInteger)?[Math.max(g.min,Math.min(g.max-1,r[0])),Math.min(g.max,Math.max(g.min+1,r[1]))]:[...g[dk]];
+    if(v[0]>=v[1])v=[...g[dk]];p[k][c]=v}}
+  for(const k of ['on','onA'])if(p[k].filter(x=>x).length<2)p[k]=k==='on'?[...ALL]:[1,0,1,0,1,0,0];
+  if(!p.onT.some(x=>x))p.onT=[1,0,0,0,0,0,0];
+  p.ex=ex;return p;
+}
+// SET: impostazioni di chi gioca adesso, {ex, byEx:{esercizio: impostazioni}}
+// legacy: impostazioni di prima dei profili ("Senza profilo"), usate per gli esercizi non ancora salvati
+let SET={ex:'leggi',byEx:{}},legacy=null,P=null;
+const settingsFor=ex=>tidy(SET.byEx[ex],ex)||tidy(legacy,ex)||withLevel(blank(ex),'inizio');
+function loadSettings(){
+  const s=stu();
+  if(s){SET=s.set;legacy=null}
+  else{
+    let raw=null;try{raw=JSON.parse(localStorage.getItem('chenota'))}catch{}
+    const ok=raw&&typeof raw==='object'&&!Array.isArray(raw),by={};
+    if(ok&&raw.byEx&&typeof raw.byEx==='object')for(const ex in EX)if(raw.byEx[ex])by[ex]=raw.byEx[ex];
+    legacy=ok?raw:null;SET={ex:ok&&EX[raw.ex]?raw.ex:'leggi',byEx:by};
+  }
+  if(!EX[SET.ex])SET.ex='leggi';
+  P=settingsFor(SET.ex);
+}
+function save(){
+  const was=JSON.stringify(SET.byEx[P.ex]??null);
+  SET.ex=P.ex;SET.byEx[P.ex]=clone(P);
+  const s=stu();
+  // conta come modifica solo un cambiamento vero, non la prima apertura di un esercizio
+  if(s){if(was!=='null'&&was!==JSON.stringify(SET.byEx[P.ex]))s.mod=Date.now();s.set=SET;saveStore();return}
+  // senza profilo: in cima le impostazioni come prima (la chiave chenota resta leggibile), poi quelle per esercizio
+  try{localStorage.setItem('chenota',JSON.stringify({...P,byEx:SET.byEx}));saveFail=false}catch{saveFail=true}
+}
+function useEx(ex){save();P=settingsFor(ex);P.ex=ex;save()}
+loadStore();loadSettings();
+
+/* risultati */
+// in Leggi e Scrivi per chiave e nome della nota, negli altri esercizi per nome
+const sKey=(ex,x)=>(['leggi','scrivi'].includes(ex)?x.c:'')+x.d%7,
+  peek=(ex,k)=>stu()?.stats[ex]?.[k]||null;
+function record(clean,errs){
+  const s=stu();if(!s||!q||P.ex==='eco')return;
+  const t=s.stats[P.ex]||(s.stats[P.ex]={}),k=sKey(P.ex,q),z=t[k]||(t[k]={ok:0,err:0,streak:0,debt:0,blk:0,wait:0,waitB:0});
+  if(clean)z.ok++;z.err+=errs;
+  z.debt=clean?Math.max(0,z.debt-1):Math.min(9,z.debt+1);
+  // per far diventare nera una nota contano solo le risposte di Leggi giuste al primo colpo, di seguito
+  if(P.ex==='leggi'){if(clean)z.streak++;else z.streak=z.wait=0;if(!P.col[q.d%7])z.blk+=errs}
+  s.mod=Date.now();saveStore();
+}
+
+let scr='pick',q=null,octMiss=false,props=[],err=0,res=[],miss=[],used=new Set(),tot=10,lock=false,timer=0,rep=0,wt=0,mt=0,ac=null,W=260,plays=[],
+  ghost=null,wrong=null,hintD=null,put=null,drag=false,mood='idle',fresh=false,last='',
+  ksig='',kbase=28,sel=null,lt=[],tw=null,seq=[],pos=0,seqOn=false;
+const rnd=a=>a[Math.random()*a.length|0],CL=()=>[...P.clef],
+  R=c=>P.clef==='vb'?P.rngI[c]:P.rng[c],
+  onSet=()=>P.ex==='ascolta'?P.onA:P.ex==='trova'?P.onT:P.on,
+  // esercizi in cui una nota può tornare
+  repeats=()=>['ascolta','trova'].includes(P.ex),
+  noStaff=()=>['trova','eco'].includes(P.ex),
+  nm=d=>d===28?'Do centrale':N[d%7],
+  fillOf=d=>P.col[d%7]?`var(--${K[d%7]})`:DARK,
+  Y=s=>BOT-s*H2,
+  hasVoice=!!window.speechSynthesis;
+
+/* quali note escono */
+function pool(){const on=onSet();
+  // Trova il do: conta solo il nome della nota
+  if(P.ex==='trova')return N.map((_,i)=>i).filter(i=>on[i]).map(i=>({c:'v',d:28+i}));
+  return CL().flatMap(c=>{const a=[],[lo,hi]=R(c);for(let d=lo;d<=hi;d++)if(on[d%7])a.push({c,d});return a})}
+// in Leggi una nota è chiave e altezza; in Scrivi conta il nome, perché va bene qualunque ottava
+const id=x=>P.ex==='scrivi'?x.c+x.d%7:x.c+x.d;
+function distinct(){const seen=new Set();return pool().filter(x=>{const k=id(x);if(seen.has(k))return false;seen.add(k);return true})}
+const gameLen=()=>P.ex==='eco'?P.ecoMax-1:repeats()?P.len:Math.min(P.len,distinct().length);
+function pick(){
+  let c=pool();
+  // una nota già fatta non torna, tranne in Ascolta e in Trova il do
+  if(!repeats()){const f=c.filter(x=>!used.has(id(x)));if(f.length)c=f}
+  // mai la stessa nota due volte di seguito; con un allievo, le note sbagliate di recente escono più spesso
+  const other=c.filter(x=>!q||x.d%7!==q.d%7),list=other.length?other:c,
+    w=y=>1+2*Math.min(3,peek(P.ex,sKey(P.ex,y))?.debt||0);
+  let r=Math.random()*list.reduce((a,y)=>a+w(y),0),x=list[list.length-1];
+  for(const y of list){r-=w(y);if(r<0){x=y;break}}
+  used.add(id(x));return x;
+}
+// quanto pentagramma serve per le note scelte, in passi sopra la prima riga
+function vb(){
+  const cs=CL(),lo=Math.min(...cs.map(c=>R(c)[0]-G[c].base)),hi=Math.max(...cs.map(c=>R(c)[1]-G[c].base)),
+    sLo=Math.min(-3,lo-1),sHi=Math.max(11,hi+1);
+  return {sLo,sHi,top:Y(sHi)-16,H:(sHi-sLo)*H2+32};
+}
+
+/* disegno */
+const lines=w=>Array.from({length:5},(_,k)=>`<path d="M8 ${BOT-k*S}H${w-8}" stroke="${DARK}" stroke-width="2.4" stroke-linecap="round"/>`).join('');
+const clefG=c=>`<path d="${G[c].p}" fill="${DARK}" transform="translate(${c==='v'?20:18} ${G[c].y}) scale(${S/250} ${-S/250})"/>`;
+function led(x,st){
+  let h='';const l=s=>`<path d="M${x-28} ${Y(s)}h56" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>`;
+  for(let s=-2;s>=st;s-=2)h+=l(s);for(let s=10;s<=st;s+=2)h+=l(s);return h;
+}
+// la faccina: tranquilla, contenta o spaventata
+function face(x,y,mood,ink){
+  const L=`stroke="${ink}" stroke-linecap="round" fill="none"`;
+  if(mood==='happy')return [-6,6].map(dx=>`<path d="M${x+dx-3} ${y}q3-5 6 0" ${L} stroke-width="2.4"/>`).join('')+`<path d="M${x-3} ${y+4.6}q3 4 6 0" ${L} stroke-width="1.8"/>`;
+  if(mood==='scared')return [-6,6].map(dx=>`<circle cx="${x+dx}" cy="${y-.6}" r="4.7" fill="#fff"/><circle cx="${x+dx}" cy="${y-.6}" r="1.4" fill="${DARK}"/>`).join('')+
+    `<path d="M${x-11} ${y-4.6}L${x-4} ${y-9.4}M${x+3.4} ${y-11.2}L${x+10.4} ${y-8.4}" ${L} stroke-width="1.9"/><path d="M${x-5} ${y+6.4}q1.25-2.2 2.5 0t2.5 0t2.5 0t2.5 0" ${L} stroke-width="1.6"/>`;
+  return [-6,6].map(dx=>`<circle cx="${x+dx}" cy="${y-2}" r="4" fill="#fff"/><circle cx="${x+dx}" cy="${y-1.4}" r="2" fill="${DARK}"/>`).join('')+`<path d="M${x-3} ${y+4.6}q3 2.4 6 0" ${L} stroke-width="1.8"/>`;
+}
+function note(x,c,d,{withFace=!!P.faccia,mood='idle',fill,cls=''}={}){
+  const st=d-G[c].base,y=Y(st),i=d%7,up=st<4,sx=up?x+16:x-16,f=fill||fillOf(d);
+  // il tratto è scuro sulle note chiare, bianco sulle altre
+  const ink=!fill&&P.col[i]&&T[i]===DARK?DARK:'#fff';
+  let h=led(x,st)+`<path d="M${sx} ${y}V${up?y-88:y+88}" stroke="${DARK}" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="${x}" cy="${y}" rx="18.5" ry="12.6" transform="rotate(-18 ${x} ${y})" fill="${f}" stroke="${DARK}" stroke-width="2.4"/>`;
+  if(withFace)h+=face(x,y,mood,ink);
+  return `<g class="${cls}">${h}</g>`;
+}
+// una nota senza gambo: l'ombra sotto il dito o l'aiuto
+function mark(x,c,d,kind){
+  const st=d-G[c].base,y=Y(st),e=`cx="${x}" cy="${y}" rx="18.5" ry="12.6" transform="rotate(-18 ${x} ${y})"`;
+  if(kind==='hint')return `<g class="hint">${led(x,st)}<ellipse ${e} fill="none" stroke="${DARK}" stroke-width="3" stroke-dasharray="6 5"/></g>`;
+  return `<g opacity=".3">${led(x,st)}<ellipse ${e} fill="${DARK}"/></g>`;
+}
+const X=()=>Math.round(W*.66);
+function draw(){
+  if(noStaff()){$('staff').innerHTML='';return}
+  const g=G[q.c],x=X(),n=N[q.d%7];let h=lines(W)+clefG(q.c),lab;
+  fresh=false;
+  if(P.ex==='leggi'){
+    h+=note(x,q.c,q.d,{mood:lock?'happy':mood,cls:lock?'ok':mood==='scared'?'scared':''});
+    lab=`Una nota sul pentagramma in chiave di ${g.nome}`;
+  }else if(P.ex==='ascolta'){
+    if(lock&&P.show)h+=note(x,q.c,q.d,{mood:'happy',cls:'ok'});
+    lab=lock?`Il ${n} in chiave di ${g.nome}`:`Pentagramma in chiave di ${g.nome}. Ascolta la nota`;
+  }else{
+    if(lock)h+=note(x,q.c,put,{mood:'happy',cls:'ok'});
+    else{
+      if(hintD!=null)h+=mark(x,q.c,hintD,'hint');
+      // la nota messa al posto sbagliato si spaventa e sparisce
+      if(wrong!=null)h+=`<g class="fade">${note(x,q.c,wrong,{mood:'scared',fill:GREY,cls:'scared'})}</g>`;
+    }
+    h+='<g id="gh"></g>';
+    lab=lock?`Il ${n} in chiave di ${g.nome}`:`Pentagramma in chiave di ${g.nome}. Tocca dove va il ${n}, oppure usa le frecce e Invio`;
+  }
+  $('staff').innerHTML=h;$('staff').setAttribute('aria-label',lab);
+  drawGhost();
+}
+function drawGhost(){const g=$('gh');if(g)g.innerHTML=ghost!=null&&!lock?mark(X(),q.c,ghost,'ghost'):''}
+// le note già fatte: piena se al primo colpo, vuota se dopo un errore
+function mel(){
+  const h=Array.from({length:tot},(_,k)=>res[k]?`<i class="${res[k].ok?'g':'s'}" style="--c:${noStaff()?DARK:fillOf(res[k].d)}"></i>`:'<i></i>').join('');
+  $('mel').innerHTML=$('mel2').innerHTML=h;
+  $('mel').setAttribute('aria-label',`${res.length} note su ${tot}`);
+}
+/* tastiera: solo i tasti dell'estensione, nella posizione vera */
+// sul telefono tasti larghi almeno 44 px; su tablet e computer si accetta fino a 40 (17 tasti in verticale)
+const MINKEYS=5,
+  isPhone=()=>Math.min(document.documentElement.clientWidth,innerHeight)<500,
+  availW=()=>Math.min(960,document.documentElement.clientWidth)-8,
+  fits=n=>(availW()-2*(n-1))/n>=(isPhone()?44:40);
+// dalla nota più grave alla più acuta delle estensioni; almeno 5 tasti, aggiungendo i vicini
+function span(cs){
+  const lo=Math.min(...cs.map(c=>R(c)[0])),hi=Math.max(...cs.map(c=>R(c)[1]));let a=lo,b=hi,up=true;
+  while(b-a+1<MINKEYS){if(up)b++;else a--;up=!up}
+  return {lo:a,hi:b,rlo:lo,rhi:hi};
+}
+// real: tasti veri dell'estensione; oct: un'ottava, quando i tasti sarebbero più stretti di 44 px
+function layout(c){
+  if(P.clef==='vb'){const s=span(['v','b']);if(fits(s.hi-s.lo+1))return {mode:'real',...s}}
+  const s=span([c]);if(fits(s.hi-s.lo+1))return {mode:'real',...s};
+  const lo=q.d-q.d%7;return {mode:'oct',lo,hi:lo+6,rlo:lo,rhi:lo+6};
+}
+let kmode='real';
+// Trova il do: ottave complete (tutti i gruppi di due e tre tasti neri interi), che cambiano da una nota all'altra
+// fa3-mi5, fa3-si4, do3-mi4; sul telefono si alternano fa3-mi4 e do4-si4, da 7 tasti
+const TW=[[24,37],[24,34],[21,30],[24,30],[28,34]];
+function chooseTw(){
+  const ok=TW.filter(w=>fits(w[1]-w[0]+1)),big=ok.filter(w=>w[1]-w[0]+1>7),
+    list=big.length?big:ok.length?ok:[TW[3],TW[4]],other=list.filter(w=>w!==tw);
+  return rnd(other.length?other:list);
+}
+const kSig=()=>{if(P.ex==='trova')return 't'+tw;const l=layout(q.c);return l.mode==='real'?`r${l.lo}-${l.hi}`:`o${l.lo}`};
+function keys(){
+  const tr=P.ex==='trova',k=$('keys'),on=onSet(),l=tr?{mode:'real',lo:tw[0],hi:tw[1],rlo:tw[0],rhi:tw[1]}:layout(q.c),n=l.hi-l.lo+1;
+  ksig=kSig();kmode=l.mode;kbase=l.lo;k.dataset.t=tr?'vuoti':P.tasti;k.style.setProperty('--n',n);
+  let h='';
+  // in Trova il do tutti i tasti si possono suonare, e il do centrale non ha il punto: sarebbe un indizio
+  for(let j=0;j<n;j++){const d=l.lo+j,i=d%7,named=tr||on[i]&&d>=l.rlo&&d<=l.rhi;
+    h+=`<button class="k${d===28&&!tr?' c4':''}" data-d="${d}" data-i="${i}" aria-label="${N[i]}${d===28?' centrale':''}" style="--c:var(--${K[i]});--t:${T[i]}" ${named?'':'disabled'}><span>${N[i]}</span></button>`}
+  // un tasto nero solo tra due tasti bianchi visibili; data-g dice se è nel gruppo da due o da tre
+  for(let j=0;j<n-1;j++){const pc=(l.lo+j)%7;if([0,1,3,4,5].includes(pc))h+=`<i class="n" data-g="${pc<2?2:3}" style="left:${(j+1)/n*100}%"></i>`}
+  k.innerHTML=h;
+}
+const syncKeys=()=>{if(q&&kSig()!==ksig)keys()};
+// il tasto di una nota nella sua ottava vera; con un'ottava sola conta il nome
+const key=d=>$('keys').querySelector(kmode==='real'?`[data-d="${d}"]`:`[data-i="${d%7}"]`);
+const clean=()=>$('keys').querySelectorAll('.k').forEach(k=>k.classList.remove('no','hint','down','tgt','sel','ref'));
+
+/* suono e voce */
+function audio(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}
+  return ac;
+}
+function tone(d,ok=true){
+  if(!P.snd&&!['ascolta','eco'].includes(P.ex))return;
+  try{
+    const a=audio();if(!a)return;
+    const m=12*(Math.floor(d/7)+1)+[0,2,4,5,7,9,11][d%7],f=440*2**((m-69)/12),t=a.currentTime,L=ok?1.3:.35;
+    [[1,.32],[2,.16],[3,.08],[4,.04]].forEach(([k,v])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f*k;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ok?v:v*.5,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+L/Math.sqrt(k));
+      o.connect(g).connect(a.destination);o.start(t);o.stop(t+L)});
+  }catch{}
+}
+// voce italiana: se il dispositivo non ce l'ha, il gioco funziona lo stesso e i nomi si leggono sullo schermo
+// (se il browser non elenca nessuna voce non si sa, e si prova comunque)
+let itVoice=null,noIt=false;
+function findVoice(){try{const v=speechSynthesis.getVoices()||[];itVoice=v.find(x=>/^it([-_]|$)/i.test(x.lang))||null;noIt=v.length>0&&!itVoice}catch{}}
+if(hasVoice){findVoice();try{speechSynthesis.addEventListener('voiceschanged',()=>{const was=noIt;findVoice();if(was!==noIt&&scr==='opts')opts()})}catch{}}
+const canSpeak=()=>hasVoice&&!noIt;
+// la voce ricorda sempre l'ultima frase, così il tasto Ripeti la può ridire
+function say(s,force){
+  last=s;
+  if((!P.voi&&!force)||!canSpeak())return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='it-IT';if(itVoice)u.voice=itVoice;u.rate=.9;u.pitch=1.2;speechSynthesis.speak(u)}catch{}
+}
+let pt=0;const playing=ms=>{const p=$('play');p.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>p.classList.remove('on'),ms)};
+// Ascolta: prima il do della stessa ottava come riferimento, poi la nota da trovare
+function listen(){
+  clearTimeout(rep);lt.forEach(clearTimeout);lt=[];playing(2200);
+  const r=q.d-q.d%7,kr=key(r);tone(r);
+  if(kr&&!kr.classList.contains('sel')){kr.classList.add('ref');lt.push(setTimeout(()=>kr.classList.remove('ref'),500))}
+  lt.push(setTimeout(()=>tone(q.d),950));
+}
+function again(){if(!q)return;say(last,true)}
+
+/* partita */
+function scare(){mood='scared';clearTimeout(mt);mt=setTimeout(()=>{mood='idle';if(!lock&&scr==='game')draw()},1300)}
+function ask(n){
+  clearTimeout(timer);clearTimeout(rep);clearTimeout(wt);clearTimeout(mt);$('end').hidden=true;
+  lt.forEach(clearTimeout);lt=[];
+  // in Eco q serve solo a scegliere la tastiera
+  q=n||(P.ex==='eco'?{c:P.clef==='b'?'b':'v',d:P.clef==='b'?21:28}:pick());
+  err=0;octMiss=false;lock=false;ghost=wrong=hintD=put=sel=null;drag=false;mood='idle';fresh=true;
+  if(P.ex==='trova'){tw=chooseTw();keys()}else syncKeys();
+  clean();
+  const i=q.d%7,asc=P.ex==='ascolta',eco=P.ex==='eco';
+  $('play').hidden=!asc&&!eco;
+  // in Ascolta ed Eco c'è solo l'altoparlante grande; in Ascolta il bambino prova i tasti e poi conferma
+  $('rep').hidden=asc||eco||!canSpeak();
+  $('ok').hidden=!asc;$('ok').disabled=true;
+  $('staff').classList.toggle('tap',P.ex==='scrivi');
+  if(P.ex==='scrivi')$('staff').setAttribute('tabindex','0');else $('staff').removeAttribute('tabindex');
+  if(P.ex==='leggi'){$('msg').textContent='Suona la nota';last='Che nota è?'}
+  if(asc){$('msg').textContent='Prima il do, poi la nota';last='';rep=setTimeout(listen,500)}
+  if(P.ex==='scrivi'){$('msg').textContent=`Metti il ${N[i]} sul pentagramma`;if(P.tgt)key(q.d)?.classList.add('tgt');say(N[i])}
+  if(P.ex==='trova'){$('big').textContent=N[i];$('msg').textContent=`Trova il ${K[i]}`;say(`Trova il ${K[i]}`)}
+  if(eco)ecoRound();
+  draw();mel();
+}
+function restart(){stopAll();res=[];miss=[];used=new Set();q=null;ksig='';tw=null;seq=[];tot=gameLen();fit();ask()}
+function good(d){
+  const i=d%7;lock=true;mood='idle';res.push({d,ok:!err});if(err)miss.push(q);record(!err&&!octMiss,err);
+  clearTimeout(rep);clearTimeout(wt);clearTimeout(mt);lt.forEach(clearTimeout);lt=[];$('play').hidden=true;$('ok').disabled=true;
+  draw();mel();clean();key(d)?.classList.add('down');
+  $('msg').textContent=`${rnd(OK)}, è ${N[i]}`;tone(d);say(N[i]);
+  timer=setTimeout(res.length>=tot?end:()=>ask(),WAIT[P.vel]);
+}
+const needHint=()=>P.aiuto&&err>=P.aiuto;
+// nota giusta nell'ottava sbagliata: si dice da che parte andare
+const octMsg=d=>`Giusto il ${K[q.d%7]}, ma più a ${q.d>d?'destra':'sinistra'}`;
+// conta come errore solo se nelle impostazioni c'è Ottava esatta
+const octOnly=d=>d!==q.d&&d%7===q.d%7&&!P.ott;
+// Leggi: ogni tasto suona la propria nota, giusta o sbagliata
+function answer(b){
+  const d=+b.dataset.d;
+  if(lock||b.classList.contains('no'))return;
+  if(d===q.d)return good(d);
+  if(octOnly(d)){octMiss=true;tone(d,false);$('msg').textContent=octMsg(d);return}
+  err++;b.classList.add('no');tone(d,false);
+  $('msg').textContent=d%7===q.d%7?octMsg(d):'Quasi, riprova';scare();draw();
+  if(needHint())key(q.d)?.classList.add('hint');
+}
+// Ascolta: provare i tasti non è un errore, conta solo la conferma
+function choose(b){
+  const d=+b.dataset.d;tone(d);
+  if(lock||b.classList.contains('no'))return;
+  $('keys').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));
+  b.classList.add('sel');sel=d;$('ok').disabled=false;
+}
+function confirm(){
+  if(lock||sel==null||P.ex!=='ascolta')return;
+  if(sel===q.d)return good(q.d);
+  const b=key(sel);b?.classList.remove('sel');
+  if(octOnly(sel)){octMiss=true;$('msg').textContent=octMsg(sel);sel=null;$('ok').disabled=true;return}
+  err++;b?.classList.add('no');
+  $('msg').textContent=sel%7===q.d%7?octMsg(sel):'Non è questa, riascolta';
+  sel=null;$('ok').disabled=true;
+  if(needHint())key(q.d)?.classList.add('hint');
+  rep=setTimeout(listen,900);
+}
+// Trova il do: va bene qualunque ottava; l'aiuto illumina il gruppo di due tasti neri (re e mi pure)
+// o di tre (fa, sol, la, si), accanto a cui sta la nota
+function findKey(b){
+  const d=+b.dataset.d;
+  if(lock||b.classList.contains('no'))return;
+  if(d%7===q.d%7)return good(d);
+  err++;b.classList.add('no');tone(d,false);$('msg').textContent='Quasi, riprova';
+  if(needHint())$('keys').querySelectorAll(`.n[data-g="${q.d%7<3?2:3}"]`).forEach(x=>x.classList.add('lit'));
+}
+// Eco: il pianoforte suona la sequenza abbassando i tasti, poi il bambino la ripete
+const GAP={lento:900,norm:650,veloce:460};
+// salto massimo tra due note vicine, in gradi: terza 2, quinta 4, ottava 7
+const STEP={terza:2,quinta:4,ottava:7};
+function ecoRound(){
+  // terza: solo do-sol della stessa ottava; quinta: dentro un'ottava (do-do); ottava: tutti i tasti
+  const all=[...$('keys').querySelectorAll('.k:not(:disabled)')].map(b=>+b.dataset.d),base=q.d-q.d%7,
+    span={terza:4,quinta:7,ottava:99}[P.ecoSalto],in1=all.filter(d=>d>=base&&d<=base+span),p=in1.length>=2?in1:all,
+    max=STEP[P.ecoSalto],
+    // mai la stessa nota due volte di seguito, e mai un salto più grande di quello scelto
+    next=()=>{const prev=seq[seq.length-1];let c=p.filter(d=>d!==prev&&Math.abs(d-prev)<=max);if(!c.length)c=p.filter(d=>d!==prev);return rnd(c.length?c:p)};
+  if(!seq.length)seq.push(P.ecoSalto==='terza'&&p.includes(base)?base:rnd(p));
+  seq.push(next());
+  playSeq(700);
+}
+function seqDots(){$('seq').innerHTML=seq.map((_,i)=>`<i class="${i<pos?'f':''}"></i>`).join('');$('seq').setAttribute('aria-label',`${pos} note su ${seq.length}`)}
+function playSeq(wait=400){
+  lt.forEach(clearTimeout);lt=[];seqOn=true;pos=0;seqDots();clean();$('msg').textContent='Ascolta';
+  const g=GAP[P.vel],endAt=wait+seq.length*g;playing(endAt);
+  seq.forEach((d,i)=>lt.push(setTimeout(()=>{const k=key(d);tone(d);k?.classList.add('down');lt.push(setTimeout(()=>k?.classList.remove('down'),g*.6))},wait+i*g)));
+  lt.push(setTimeout(()=>{seqOn=false;$('msg').textContent='Ora tu';if(needHint())key(seq[0])?.classList.add('hint')},endAt));
+}
+function echo(b){
+  // il bambino risponde solo quando la sequenza è finita
+  if(lock||seqOn)return;
+  const d=+b.dataset.d;tone(d);
+  $('keys').querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'));
+  if(d===seq[pos]){
+    pos++;seqDots();
+    if(pos<seq.length){if(needHint())key(seq[pos])?.classList.add('hint');return}
+    lock=true;res.push({d,ok:!err});if(err)miss.push({c:'v',d});mel();
+    const m=rnd(OK);$('msg').textContent=m;say(m);
+    timer=setTimeout(res.length>=tot?end:()=>ask(),WAIT[P.vel]);
+    return;
+  }
+  // sbagliato: si riascolta la stessa sequenza, la partita continua
+  err++;b.classList.add('no');$('msg').textContent='Ascolta di nuovo';seqOn=true;
+  lt.push(setTimeout(()=>playSeq(300),900));
+}
+// scrivi: dove va la nota giusta più vicina a quella messa
+function near(d){
+  const {sLo,sHi}=vb(),b=G[q.c].base;let best=null;
+  for(let s=sLo;s<=sHi;s++){const x=b+s;if(x%7===q.d%7&&(best==null||Math.abs(x-d)<Math.abs(best-d)))best=x}
+  return best;
+}
+function place(d){
+  if(lock||d==null)return;
+  if(d%7===q.d%7){put=d;ghost=wrong=hintD=null;return good(d)}
+  err++;const t=near(d);wrong=d;ghost=null;tone(d,false);
+  $('msg').textContent=`Quasi, più ${t>d?'in alto':'in basso'}`;
+  if(needHint())hintD=t;
+  draw();clearTimeout(wt);wt=setTimeout(()=>{wrong=null;if(!lock&&scr==='game')draw()},1200);
+}
+function stepAt(e){
+  const m=$('staff').getScreenCTM();if(!m)return null;
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),{sLo,sHi}=vb();
+  return G[q.c].base+Math.max(sLo,Math.min(sHi,Math.round((BOT-p.y)/H2)));
+}
+const scrivi=()=>scr==='game'&&P.ex==='scrivi'&&q&&!lock&&$('end').hidden;
+$('staff').addEventListener('pointerdown',e=>{if(!scrivi())return;drag=true;try{$('staff').setPointerCapture(e.pointerId)}catch{}ghost=stepAt(e);drawGhost()});
+$('staff').addEventListener('pointermove',e=>{if(!scrivi()||!(drag||e.pointerType==='mouse'))return;const d=stepAt(e);if(d!==ghost){ghost=d;drawGhost()}});
+$('staff').addEventListener('pointerup',e=>{if(!drag)return;drag=false;if(scrivi())place(stepAt(e))});
+$('staff').addEventListener('pointercancel',()=>{drag=false;if(scrivi()){ghost=null;drawGhost()}});
+$('staff').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!drag&&scrivi()){ghost=null;drawGhost()}});
+$('staff').addEventListener('keydown',e=>{
+  if(!scrivi())return;const {sLo,sHi}=vb(),b=G[q.c].base;
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const g=ghost??b+4;ghost=Math.max(b+sLo,Math.min(b+sHi,g+(e.key==='ArrowUp'?1:-1)));drawGhost()}
+  else if((e.key==='Enter'||e.key===' ')&&ghost!=null){e.preventDefault();place(ghost)}
+});
+// alla fine il pianoforte risuona da solo le note fatte
+function end(){
+  const g=res.filter(x=>x.ok).length;lock=true;$('msg').textContent=P.mel?'Ecco la tua melodia':'Fine';last=$('msg').textContent;
+  $('fin').textContent=g===tot?'Tutte giuste':g>=tot*.6?'Ottimo lavoro':'Ben fatto';
+  const by=c=>[...new Set(miss.filter(x=>!c||x.c===c).map(x=>N[x.d%7]))].join(', ');
+  const m=P.ex==='eco'?[]:repeats()?[by()].filter(x=>x):['v','b'].filter(by).map(c=>`${by(c)} in chiave di ${G[c].nome}`);
+  $('rip').textContent=P.ex==='eco'?`${g} sequenze su ${tot} giuste al primo colpo. L’ultima aveva ${seq.length} note.`:`${g} su ${tot} al primo colpo.`+(m.length?` Da ripassare: ${m.join('; ')}.`:'');
+  $('end').hidden=false;$('play').hidden=true;$('ok').hidden=true;clean();
+  const s=stu();if(s){s.ultima=Date.now();saveStore()}
+  props=P.ex==='leggi'&&s?proposals():[];showProp();
+  if(!P.mel)return;
+  const dots=$('mel2').children;
+  // Eco: risuona l'ultima sequenza
+  if(P.ex==='eco'){seq.forEach((d,k)=>{const b=key(d);plays.push(setTimeout(()=>{tone(d);b?.classList.add('down')},500+k*420),setTimeout(()=>b?.classList.remove('down'),500+k*420+280))});return}
+  // una nota fuori dalle ottave mostrate suona lo stesso, senza tasto che si abbassa
+  res.forEach((x,k)=>{const b=key(x.d);
+    plays.push(setTimeout(()=>{tone(x.d);b?.classList.add('down');dots[k].classList.add('now')},500+k*380),
+      setTimeout(()=>{b?.classList.remove('down');dots[k].classList.remove('now')},500+k*380+270))});
+}
+
+// proposte all'insegnante a fine partita di Leggi: decide sempre l'insegnante
+// con una chiave servono 5 risposte giuste di seguito, con due chiavi 3 per ognuna
+const need=()=>CL().length>1?3:5;
+function proposals(){
+  const cs=CL(),i=P.col.indexOf(1),n=need(),z=(c,j)=>peek('leggi',c+j)||{};
+  // prima di tutto una nota nera sbagliata 3 volte: si propone di ridarle il colore, e per ora nient'altro
+  for(let j=0;j<7;j++){if(P.col[j])continue;const bad=['v','b'].map(c=>z(c,j)).filter(x=>(x.blk||0)>=Math.max(3,x.waitB||0));
+    if(bad.length)return [{i:j,to:1,k:Math.max(...bad.map(x=>x.blk))}]}
+  // una nota alla volta, partendo dal do: la prima ancora a colori
+  if(i>=0&&cs.every(c=>(z(c,i).streak||0)>=Math.max(n,z(c,i).wait||0)))return [{i,to:0,k:Math.min(...cs.map(c=>z(c,i).streak))}];
+  return [];
+}
+function showProp(){
+  const p=props[0];$('prop').hidden=!p;if(!p)return;
+  const n=K[p.i],two=CL().length>1;
+  $('propt').textContent=p.to===0?`Per l’insegnante: il ${n} è giusto al primo colpo da ${p.k} volte di seguito${two?' in tutte e due le chiavi':''}. Lo facciamo diventare nero?`:`Per l’insegnante: il ${n} è nero ed è stato sbagliato ${p.k} volte. Gli ridiamo il colore?`;
+  $('propy').textContent=p.to===0?'Sì, nero':'Sì, a colori';
+}
+$('propy').addEventListener('click',()=>{const p=props.shift();if(!p)return;P.col[p.i]=p.to;
+  for(const c of ['v','b']){const z=peek('leggi',c+p.i);if(z){z.streak=z.blk=z.wait=z.waitB=0}}
+  save();showProp()});
+// "Non ora": la stessa proposta torna dopo altre 3 risposte giuste di seguito (o, per il colore, altri 3 errori)
+$('propn').addEventListener('click',()=>{const p=props.shift();if(!p)return;
+  for(const c of ['v','b']){const z=peek('leggi',c+p.i);if(!z)continue;if(p.to===0)z.wait=z.streak+3;else z.waitB=z.blk+3}
+  saveStore();showProp()});
+
+/* menu: prima l'esercizio, poi le impostazioni */
+// scene per le schede: un bambino capisce l'esercizio senza leggere
+const INK='var(--ink)';
+function miniKeys(x,y,w,h,hi,press){
+  const kw=w/7;let g='';
+  for(let i=0;i<7;i++){const kx=x+i*kw,on=i===hi,
+    k=`<rect x="${kx+1}" y="${y}" width="${kw-2}" height="${h}" rx="3" fill="#fffdf8" stroke="${INK}" stroke-width="2"/>`+(on?`<rect x="${kx+4}" y="${y+h*.6}" width="${kw-8}" height="${h*.34}" rx="2" fill="var(--${K[i]})"/>`:'');
+    g+=on&&press?`<g class="press">${k}</g>`:k}
+  for(const i of [1,2,4,5,6])g+=`<rect x="${x+i*kw-kw*.3}" y="${y}" width="${kw*.6}" height="${h*.56}" rx="2" fill="${INK}"/>`;
+  return g;
+}
+const sLines=(y0,gap)=>Array.from({length:5},(_,k)=>`<path d="M20 ${y0+k*gap}H220" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+// chiave di violino: il suo ricciolo sta sulla seconda riga dal basso (y), gap è la distanza tra le righe
+const sClef=(x,y,gap)=>`<path d="${G.v.p}" fill="${INK}" transform="translate(${x} ${y}) scale(${gap/250} ${-gap/250})"/>`;
+function sNote(x,y,c,stemUp=true){
+  return `<path d="M${x+12} ${y}V${stemUp?y-40:y+40}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="${x}" cy="${y}" rx="14" ry="9.6" transform="rotate(-18 ${x} ${y})" fill="var(--${c})" stroke="${INK}" stroke-width="2"/>`+
+    `<circle cx="${x-4.5}" cy="${y-1.5}" r="3" fill="#fff"/><circle cx="${x+4.5}" cy="${y-1.5}" r="3" fill="#fff"/><circle cx="${x-4.5}" cy="${y-1}" r="1.4" fill="${INK}"/><circle cx="${x+4.5}" cy="${y-1}" r="1.4" fill="${INK}"/>`;
+}
+const SCENE={
+  // una nota sul rigo e il suo tasto
+  // righe a y 18 29 40 51 62: il sol è sulla seconda dal basso (51), il suo tasto è il quinto (sol)
+  leggi:()=>sLines(18,11)+sClef(26,51,11)+sNote(140,51,'sol')+`<path d="M140 68V92" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/><path d="M133 88l7 8 7-8" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`+miniKeys(50,100,140,56,4),
+  // il pianoforte suona e un tasto si abbassa
+  ascolta:()=>`<path d="M78 30h14l16-14v52l-16-14H78z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M120 30a16 16 0 0 1 0 24M130 20a30 30 0 0 1 0 44" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`+miniKeys(50,92,140,64,2,true),
+  // una nota da mettere al suo posto sul pentagramma
+  // righe a y 40 54 68 82 96: il mi è sulla prima riga dal basso (96)
+  scrivi:()=>sLines(40,14)+sClef(26,82,14)+`<ellipse cx="140" cy="96" rx="15" ry="10.4" transform="rotate(-18 140 96)" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 4"/><g class="drop">${sNote(140,96,'mi')}</g>`
+};
+// tastiera della scena di Trova il do: dieci tasti da fa, senza nomi; il gruppo di due tasti neri è illuminato
+function findKeys(){
+  const x=20,y=56,kw=20,h=94;let g='';
+  for(let j=0;j<10;j++){const pc=(3+j)%7,k=`<rect x="${x+j*kw+1}" y="${y}" width="${kw-2}" height="${h}" rx="3" fill="#fffdf8" stroke="${INK}" stroke-width="2"/>`;g+=j===4?`<g class="press">${k}</g>`:k}
+  for(let j=0;j<9;j++){const pc=(3+j)%7;if([0,1,3,4,5].includes(pc))g+=`<rect x="${x+(j+1)*kw-kw*.3}" y="${y}" width="${kw*.6}" height="${h*.56}" rx="2" fill="${pc<2&&j<6?'#8a7f93':INK}"/>`}
+  return g+`<path d="M110 8V44" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M101 36l9 10 9-10" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+// tastiera della scena di Eco: do, mi e sol si abbassano uno dopo l'altro
+function echoKeys(){
+  const x=50,y=86,kw=20,h=66;let g='';const pressed={0:'p1',2:'p2',4:'p3'};
+  for(let i=0;i<7;i++){const kx=x+i*kw,c=pressed[i],k=`<rect x="${kx+1}" y="${y}" width="${kw-2}" height="${h}" rx="3" fill="#fffdf8" stroke="${INK}" stroke-width="2"/>`+(c?`<rect x="${kx+4}" y="${y+h*.6}" width="${kw-8}" height="${h*.34}" rx="2" fill="var(--${K[i]})"/>`:'');g+=c?`<g class="${c}">${k}</g>`:k}
+  for(const i of [1,2,4,5,6])g+=`<rect x="${x+i*kw-kw*.3}" y="${y}" width="${kw*.6}" height="${h*.56}" rx="2" fill="${INK}"/>`;
+  return g;
+}
+SCENE.trova=findKeys;
+// l'altoparlante suona e una freccia torna indietro: il bambino ripete
+SCENE.eco=()=>`<path d="M56 26h12l14-12v44l-14-12H56z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M92 26a12 12 0 0 1 0 18" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M118 36h56a18 18 0 0 1 0 36" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/><path d="M128 26l-10 10 10 10" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+echoKeys();
+function home(){
+  $('menu').innerHTML=`<div class="cards">${Object.entries(EX).map(([k,e])=>`<button class="card" data-a="go" data-v="${k}" aria-label="${e.t}"><svg viewBox="0 0 240 160" aria-hidden="true">${SCENE[k]()}</svg><b>${e.s}</b></button>`).join('')}</div>`;
+}
+// una scelta tra più valori di un'impostazione
+const seg=(k,list,dis)=>`<div class="seg" role="group">${list.map(([v,t])=>`<button data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${String(P[k])===String(v)}"${dis?' disabled':''}>${t}</button>`).join('')}</div>`;
+const sec=(t,body,p)=>`<div class="sec"><h3>${t}</h3>${body}${p?`<p>${p}</p>`:''}</div>`;
+function rngRow(c){
+  const [lo,hi]=R(c),g=G[c],
+    st=(k,lab,v,canDn,canUp)=>`<div class="st"><span>${lab}</span><div><button data-a="rng" data-v="${c},${k},-1" aria-label="${lab}: più in basso"${canDn?'':' disabled'}>−</button><b>${nm(v)}</b><button data-a="rng" data-v="${c},${k},1" aria-label="${lab}: più in alto"${canUp?'':' disabled'}>+</button></div></div>`;
+  return `<div class="rng"><svg viewBox="0 30 300 240" role="img" aria-label="Chiave di ${g.nome}, da ${nm(lo)} a ${nm(hi)}">${lines(300)+clefG(c)+note(150,c,lo,{withFace:false})+note(240,c,hi,{withFace:false})}</svg>
+  ${st(0,'Dalla nota',lo,lo>g.min,lo<hi-1)}${st(1,'Alla nota',hi,hi>lo+1,hi<g.max)}</div>`;
+}
+function facePreview(){
+  const one=(m,d)=>`<svg viewBox="-28 -20 56 40" aria-hidden="true"><ellipse rx="18.5" ry="12.6" transform="rotate(-18)" fill="${fillOf(d)}" stroke="${DARK}" stroke-width="2.4"/>${face(0,0,m,P.col[d%7]&&T[d%7]===DARK?DARK:'#fff')}</svg>`;
+  return `<div class="face">${one('idle',30)+one('scared',30)+one('happy',30)}</div>`;
+}
+// il livello che corrisponde alle impostazioni di adesso, se c'è
+const lvDef=k=>{const x=LVX[P.ex]?.[k]||{};return {t:x.t||LV[k].t,d:x.d||LV[k].d,v:{...LV[k].v,...(x.v||{})}}};
+const lvNow=()=>Object.keys(LV).find(k=>Object.entries(lvDef(k).v).every(([f,val])=>JSON.stringify(P[f])===JSON.stringify(val)));
+let persOpen=false;
+$('menu').addEventListener('toggle',e=>{if(e.target.id==='pers')persOpen=e.target.open},true);
+function opts(){
+  const e=P.ex,asc=e==='ascolta',tr=e==='trova',eco=e==='eco',staffEx=!noStaff(),n=distinct().length,on=onSet();
+  const rngNote=P.clef==='vb'?'La tastiera mostra i tasti dalla nota più grave alla più acuta. Se non ci stanno, segue la chiave della nota. Se non ci sta nemmeno così, resta un’ottava.':'La tastiera mostra solo i tasti di questa estensione. Se sul telefono non ci stanno, resta un’ottava.';
+  const lenNote=repeats()?'In questo esercizio le note possono tornare.':n<P.len?`Ogni nota esce una volta sola: con queste note la partita ne avrà ${n}.`:'Ogni nota esce una volta sola.';
+  const chips=(a,arr,lab)=>`<div class="chips" role="group">${N.map((n,i)=>`<button class="chip" data-a="${a}" data-v="${i}" style="--c:var(--${K[i]})" aria-pressed="${!!arr[i]}" aria-label="${n} ${lab}"><i></i>${n}</button>`).join('')}</div>`;
+  const aiutoNote=tr?'Si illumina il gruppo di due o di tre tasti neri vicino alla nota.':eco?'Il prossimo tasto da suonare si muove.':e==='scrivi'?'Appare tratteggiato il posto giusto.':'Il tasto giusto si muove.';
+  const lv=lvNow();
+  $('menu').innerHTML=`<div class="wrap">
+  <p class="teach">${EX[e].d}</p>
+  ${hasVoice&&noIt?'<p class="note">Manca la voce italiana: il gioco funziona lo stesso, senza voce.</p>':''}
+  ${sec('Livello',`<div class="lv" role="group">${Object.keys(LV).map(k=>{const l=lvDef(k);return `<button data-a="lv" data-v="${k}" aria-pressed="${lv===k}"><b>${l.t}</b><span>${l.d}</span></button>`}).join('')}</div>`,lv?'':'Impostazioni personalizzate.')}
+  ${tr?'':sec('Chiave',seg('clef',[['v','Violino'],['b','Basso'],['vb','Insieme']]),eco?'La chiave sceglie i tasti della tastiera.':'')}
+  <details id="pers"${persOpen?' open':''}><summary>Personalizza<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <h2 class="grp first">Note</h2>
+  ${tr?sec('Note da trovare',chips('on',on,'da trovare'),'All’inizio solo il do. Il re e il mi stanno vicino al gruppo di due tasti neri, il fa, il sol, il la e il si vicino al gruppo di tre.'):
+   sec('Estensione',CL().map(rngRow).join(''),rngNote)+sec('Note in gioco',chips('on',on,'in gioco'),asc?'All’inizio do, mi e sol. Aggiungi le altre quando il bambino è pronto. Le note fuori gioco hanno il tasto senza nome.':'Le note fuori gioco hanno il tasto bianco senza nome.')}
+  ${tr?'':`<h2 class="grp">Aspetto</h2>
+  ${staffEx?sec('Note sul pentagramma',`<div class="chips" role="group">${N.map((n,i)=>`<button class="chip c" data-a="col" data-v="${i}" style="--c:${P.col[i]?`var(--${K[i]})`:DARK}" aria-pressed="${!!P.col[i]}" aria-label="${n} a colori"><i></i>${n}</button>`).join('')}</div>
+    <div class="mini"><button data-a="colall" data-v="1">Tutte a colori</button><button data-a="colall" data-v="0">Tutte nere</button><button data-a="colnext" data-v="0">Togli il prossimo colore</button></div>`,'Tocca una nota per farla nera. Di solito si parte dal Do.'):''}
+  ${staffEx?sec('Faccina sulla nota',seg('faccia',[[1,'Sì'],[0,'No']])+(P.faccia?facePreview():''),P.faccia?'Tranquilla, spaventata quando si sbaglia, contenta quando si indovina.':''):''}
+  ${sec('Tasti',seg('tasti',[['col','Colorati'],['nome','Con il nome'],['vuoti','Senza nome']])+`<div class="kp" data-t="${P.tasti}" aria-hidden="true">${N.map((n,i)=>`<i class="${on[i]?'':'x'}" style="--c:var(--${K[i]});--t:${T[i]}"><b>${n}</b></i>`).join('')}</div>`)}
+  ${e==='scrivi'?sec('Tasto da cercare',seg('tgt',[[1,'Abbassato'],[0,'Nascosto']]),'Abbassato: il tasto della nota resta giù come aiuto. Nascosto: il bambino ha solo il nome.'):''}
+  ${asc?sec('Dopo la risposta giusta',seg('show',[[1,'Mostra la nota'],[0,'Non mostrarla']])):''}`}
+  <h2 class="grp">Partita</h2>
+  ${eco?sec('Salti tra le note',seg('ecoSalto',[['terza','Di grado o di terza'],['quinta','Fino alla quinta'],['ottava','Fino all’ottava']]),'Di grado o di terza: solo do–sol, si parte dal do. Fino alla quinta: dentro un’ottava. Fino all’ottava: salti più ampi.'):''}
+  ${eco?sec('Fino a quante note',seg('ecoMax',[[3,'3'],[4,'4'],[5,'5'],[6,'6'],[8,'8']]),'Si parte da 2 note. La partita finisce quando il bambino ripete la sequenza più lunga.'):sec('Note per partita',seg('len',[[5,'5'],[10,'10'],[15,'15'],[20,'20']]),lenNote)}
+  ${sec('Aiuto',seg('aiuto',[[1,'Dopo 1 errore'],[2,'Dopo 2 errori'],[0,'Mai']]),aiutoNote)}
+  ${['leggi','ascolta'].includes(e)?sec('Ottava esatta',seg('ott',[[0,'No'],[1,'Sì']]),'No: il tasto giusto in un’altra ottava non è un errore, il bambino legge da che parte andare. Sì: conta come errore.'):''}
+  ${sec(eco?'Velocità della sequenza':'Tempo tra una nota e l’altra',seg('vel',[['lento','Lento'],['norm','Normale'],['veloce','Veloce']]))}
+  ${sec('Alla fine',seg('mel',[[1,eco?'Suona l’ultima sequenza':'Suona la melodia'],[0,'Solo il punteggio']]))}
+  <h2 class="grp">Suono e voce</h2>
+  ${sec('Suono',seg('snd',[[1,'Acceso'],[0,'Spento']],asc||eco),asc||eco?'In questo esercizio il suono resta sempre acceso.':'')}
+  ${sec('Voce',seg('voi',[[1,'Accesa'],[0,'Spenta']],!canSpeak()),!hasVoice?'Questo browser non ha la voce. Il gioco funziona lo stesso.':noIt?'Su questo dispositivo manca la voce italiana. Il gioco funziona lo stesso: il nome della nota si legge sullo schermo. La voce si aggiunge dalle impostazioni del dispositivo, alla voce Sintesi vocale.':'La voce dice il nome della nota. Il tasto Ripeti la fa sentire anche quando è spenta.')}
+  </details></div>`;
+  const ok=pool().length>(eco?1:0);$('start').disabled=!ok;$('start').textContent=ok?'Inizia':'Nessuna nota in gioco';
+}
+$('menu').addEventListener('click',e=>{
+  // i pulsanti senza azione (come Aggiungi, che invia il modulo) non passano di qui
+  const b=e.target.closest('button');if(!b||b.disabled||!b.dataset.a)return;const {a,k,v}=b.dataset;
+  if(scr==='pick'||scr==='prof')return people(a,v);
+  if(a==='go'){useEx(v);persOpen=false;return toOpts(true)}
+  if(a==='lv')for(const [f,val] of Object.entries(lvDef(v).v))P[f]=JSON.parse(JSON.stringify(val));
+  else if(a==='set')P[k]=/^\d+$/.test(v)?+v:v;
+  // almeno due note in gioco; in Trova il do basta il do
+  else if(a==='on'){const on=onSet();if(on[v]&&on.filter(x=>x).length<=(P.ex==='trova'?1:2))return;on[v]=on[v]?0:1}
+  else if(a==='col')P.col[v]=P.col[v]?0:1;
+  else if(a==='colall')P.col=P.col.map(()=>+v);
+  else if(a==='colnext'){const i=P.col.indexOf(1);if(i>=0)P.col[i]=0}
+  else if(a==='rng'){const [c,j,dl]=v.split(','),r=R(c),g=G[c];r[j]+=+dl;r[0]=Math.max(g.min,Math.min(r[0],r[1]-1));r[1]=Math.min(g.max,Math.max(r[1],r[0]+1))}
+  save();opts();
+  const f=$('menu').querySelector(`[data-a="${a}"]${k?`[data-k="${k}"]`:''}[data-v="${v}"]`);if(f&&!f.disabled)f.focus({preventScroll:true});
+});
+
+/* allievi e pagina dell'insegnante */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+  fmtDay=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}),
+  fmtWhen=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+  lastGame=t=>t?'Ultima partita: '+fmtDay(t):'Ancora nessuna partita',
+  sorted=()=>Object.values(ST.students).sort((a,b)=>a.nome.localeCompare(b.nome,'it')),
+  warnSave=()=>saveFail?'<p class="note" role="alert"><b>Attenzione.</b> Non riesco a salvare i dati su questo dispositivo: forse la memoria è piena o il browser lo impedisce. Quello che cambi adesso si perde quando chiudi la pagina. Per non perdere gli allievi usa “Salva profili” '+(scr==='prof'?'qui sotto':'nella pagina dell’insegnante')+'.</p>':'';
+function who(){
+  $('menu').innerHTML=`<div class="wrap">
+  <h2 class="lead">Chi suona oggi?</h2>
+  ${warnSave()}
+  <div class="who">${sorted().map(s=>`<button data-a="stu" data-v="${s.id}"><b>${esc(s.nome)}</b><span>${lastGame(s.ultima)}</span></button>`).join('')}
+  <button data-a="stu" data-v=""><b>Senza profilo</b><span>Non ricorda i risultati</span></button></div>
+  <form id="nuovo" class="add"><label for="nome">Nuovo allievo</label><div><input id="nome" maxlength="${MAXN}" autocomplete="off" placeholder="Nome o soprannome"><button class="go">Aggiungi</button></div>
+  <p>Basta un soprannome. I dati restano su questo dispositivo e non vengono inviati a nessuno.</p></form>
+  <button class="tg wide" data-a="teach">Pagina dell’insegnante</button></div>`;
+}
+$('menu').addEventListener('submit',e=>{
+  if(e.target.id!=='nuovo')return;e.preventDefault();
+  const nome=$('nome').value.replace(/\s+/g,' ').trim().slice(0,MAXN);if(!nome)return $('nome').focus();
+  const s={id:newId(),nome,creato:Date.now(),ultima:null,set:{ex:'leggi',byEx:{}},stats:{}};
+  ST.students[s.id]=s;saveStore();cur=s.id;loadSettings();toHome();
+});
+// pagina dell'insegnante: note sicure e da ripassare, cancellazione con conferma, file per passare i profili
+let delAsk=null,imp=null,impMsg='';
+function stuCard(s){
+  const lab=k=>N[+k.slice(-1)]+(k.length>1?` (${G[k[0]].nome})`:'');
+  const rows=Object.keys(EX).map(ex=>{const t=s.stats[ex]||{},ks=Object.keys(t).sort();if(!ks.length)return '';
+    const sure=ks.filter(k=>t[k].debt===0&&t[k].ok>=3).map(lab),rip=ks.filter(k=>t[k].debt>0).map(lab);
+    return `<div class="res"><h3>${EX[ex].t}</h3><p><b>Sicure:</b> ${sure.join(', ')||'ancora nessuna'}</p><p><b>Da ripassare:</b> ${rip.join(', ')||'nessuna'}</p></div>`}).join('');
+  return `<div class="stu"><div class="stuh"><b>${esc(s.nome)}</b><span>${lastGame(s.ultima)}</span></div>
+  ${rows||'<p class="teach">Ancora nessun risultato.</p>'}
+  ${delAsk===s.id?`<p class="warn">Cancellare tutti i dati di ${esc(s.nome)}? Non si può tornare indietro.</p><div class="pair"><button class="tg danger" data-a="delyes" data-v="${s.id}">Sì, cancella</button><button class="tg" data-a="delno">Annulla</button></div>`
+    :`<button class="tg wide" data-a="del" data-v="${s.id}">Cancella ${esc(s.nome)}</button>`}</div>`;
+}
+const fmtShort=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+  dateOr=(s,o)=>(agg(s)?'Ultima modifica<br>'+fmtShort(agg(s)):'Nessuna data')+(agg(s)>agg(o)?'<br>più recente':'');
+function impView(){
+  const nw=imp.items.filter(x=>!x.here),old=imp.items.filter(x=>x.here),n=imp.items.length;
+  return `<div class="imp"><h3>Nel file ${n===1?'c’è 1 allievo':`ci sono ${n} allievi`}</h3>
+  ${nw.length?`<p><b>Nuovi, si aggiungono:</b> ${nw.map(x=>esc(x.s.nome)).join(', ')}</p>`:''}
+  ${old.map(x=>`<div class="sec"><p><b>${esc(x.s.nome)}</b> c’è già. Quale versione tengo?</p><div class="seg" role="group">
+    <button data-a="keep" data-v="${x.s.id},qui" aria-pressed="${x.keep==='qui'}">Questo dispositivo<br><small>${dateOr(x.here,x.s)}</small></button>
+    <button data-a="keep" data-v="${x.s.id},file" aria-pressed="${x.keep==='file'}">Il file<br><small>${dateOr(x.s,x.here)}</small></button></div></div>`).join('')}
+  <p>Gli allievi che sono su questo dispositivo ma non nel file restano come sono.</p>
+  <div class="pair"><button class="go" data-a="impok">Carica</button><button class="go alt" data-a="impno">Annulla</button></div></div>`;
+}
+function teach(){
+  const list=sorted();
+  $('menu').innerHTML=`<div class="wrap">
+  ${warnSave()}
+  <h2 class="grp first">Allievi</h2>
+  ${list.length?list.map(stuCard).join(''):'<p class="teach">Non ci sono ancora allievi.</p>'}
+  <h2 class="grp">Su più dispositivi</h2>
+  <p class="teach">${ST.salvato?'Ultimo salvataggio: '+fmtWhen(ST.salvato)+'.':'Non hai ancora salvato i profili.'} Con “Salva profili” crei un file con tutti gli allievi; con “Carica profili” lo apri su un altro dispositivo.</p>
+  <div class="pair"><button class="tg" data-a="exp"${list.length?'':' disabled'}>Salva profili</button><button class="tg" data-a="imp">Carica profili</button></div>
+  ${impMsg?`<p class="note" role="status">${esc(impMsg)}</p>`:''}
+  ${imp?impView():''}</div>`;
+}
+function exportText(){return JSON.stringify({app:'chenota',tipo:'allievi',v:1,data:new Date().toISOString(),allievi:sorted()})}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+// su Android si apre il menu Condividi (Drive, mail, WhatsApp); altrove, o se non si può condividere, si scarica il file
+async function exportFile(){
+  const d=new Date(),base=`chenota-allievi-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,text=exportText(),
+    done=m=>{ST.salvato=Date.now();saveStore();impMsg=m;teach()};
+  if(/Android/i.test(navigator.userAgent)&&navigator.share&&navigator.canShare){
+    // Chrome su Android di solito non condivide i .json: allora lo stesso contenuto va come .txt, che "Carica profili" legge uguale
+    for(const [ext,type] of [['json','application/json'],['txt','text/plain']]){
+      let f,ok=false;try{f=new File([text],`${base}.${ext}`,{type});ok=navigator.canShare({files:[f]})}catch{}
+      if(!ok)continue;
+      try{await navigator.share({files:[f]});return done(`Ho condiviso il file ${f.name}.`)}
+      catch(e){if(e?.name==='AbortError'){impMsg='Condivisione annullata. Il salvataggio non risulta fatto.';return teach()}break}
+    }
+  }
+  download(base+'.json',text);done(`Ho scaricato il file ${base}.json.`);
+}
+// legge un file di profili: non cambia niente finché l'insegnante non conferma
+function readImport(text){
+  let o;try{o=JSON.parse(text)}catch{return {err:'Il file è rovinato e non si riesce a leggere. Non ho cambiato niente.'}}
+  if(!o||typeof o!=='object'||o.app!=='chenota'||o.tipo!=='allievi'||!Array.isArray(o.allievi))return {err:'Questo file non è un salvataggio dei profili di Che nota è. Non ho cambiato niente.'};
+  const list={};
+  for(const x of o.allievi){const t=tidyStudent(x);if(!t)return {err:'Nel file c’è un allievo rovinato, quindi non lo carico. Non ho cambiato niente.'};list[t.id]=t}
+  if(!Object.keys(list).length)return {err:'Nel file non c’è nessun allievo. Non ho cambiato niente.'};
+  // per gli allievi che ci sono già si propone la versione più recente (ultima partita o ultima modifica); a pari data resta questa
+  return {items:Object.values(list).map(s=>{const here=ST.students[s.id];return {s,here,keep:here&&agg(s)<=agg(here)?'qui':'file'}})};
+}
+function applyImport(){
+  let a=0,u=0;
+  for(const x of imp.items){if(!x.here){ST.students[x.s.id]=x.s;a++}else if(x.keep==='file'){ST.students[x.s.id]=x.s;u++}}
+  saveStore();if(stu())loadSettings();
+  imp=null;impMsg=`Fatto: ${a} ${a===1?'allievo aggiunto':'allievi aggiunti'}, ${u} ${u===1?'aggiornato':'aggiornati'}.`;
+}
+$('file').addEventListener('change',()=>{
+  const f=$('file').files[0];if(!f)return;
+  if(f.size>5e6){imp=null;impMsg='Il file è troppo grande per essere un salvataggio dei profili. Non ho cambiato niente.';return teach()}
+  f.text().then(t=>{const r=readImport(t);if(r.err){imp=null;impMsg=r.err}else{imp=r;impMsg=''}teach()},()=>{imp=null;impMsg='Non riesco ad aprire il file. Non ho cambiato niente.';teach()});
+});
+function people(a,v){
+  if(a==='stu'){cur=v||null;loadSettings();return toHome()}
+  if(a==='teach')return toTeach();
+  if(a==='del')delAsk=v;
+  else if(a==='delno')delAsk=null;
+  else if(a==='delyes'){delete ST.students[v];if(cur===v){cur=null;loadSettings()}saveStore();delAsk=null;impMsg='Allievo cancellato.'}
+  else if(a==='exp')return exportFile();
+  else if(a==='imp'){$('file').value='';return $('file').click()}
+  else if(a==='keep'){const [id,k]=v.split(','),x=imp?.items.find(y=>y.s.id===id);if(x)x.keep=k}
+  else if(a==='impok'&&imp)applyImport();
+  else if(a==='impno'){imp=null;impMsg='Non ho cambiato niente.'}
+  teach();
+  const f=$('menu').querySelector(`[data-a="${a}"][data-v="${v}"]`);if(f)f.focus({preventScroll:true});
+}
+
+/* schermate */
+function stopAll(){clearTimeout(timer);clearTimeout(rep);clearTimeout(wt);clearTimeout(mt);plays.forEach(clearTimeout);plays=[];lt.forEach(clearTimeout);lt=[];try{hasVoice&&speechSynthesis.cancel()}catch{}}
+const BACK={Esercizi:'Torna agli esercizi',Menu:'Torna alle impostazioni',Allievi:'Torna alla scelta dell’allievo'};
+function screen(s,title,backt){scr=s;document.body.className=s;document.body.dataset.ex=P.ex;$('title').textContent=title;$('backt').textContent=backt||'';$('back').setAttribute('aria-label',BACK[backt]||'Indietro')}
+function toWho(){stopAll();q=null;screen('pick','Che nota è?');who();$('menu').scrollTop=0}
+function toTeach(){stopAll();q=null;imp=null;impMsg='';delAsk=null;screen('prof','Insegnante','Allievi');teach();$('menu').scrollTop=0}
+function toHome(){stopAll();q=null;screen('home',stu()?.nome||'Che nota è?','Allievi');home();$('menu').scrollTop=0}
+function toOpts(top){stopAll();q=null;screen('opts',EX[P.ex].t,'Esercizi');opts();if(top)$('menu').scrollTop=0}
+function toGame(){if(!pool().length)return;audio();screen('game',EX[P.ex].t,'Menu');restart()}
+$('start').addEventListener('click',toGame);
+$('back').addEventListener('click',()=>scr==='game'?toOpts():scr==='opts'?toHome():toWho());
+$('tomenu').addEventListener('click',()=>toOpts(true));
+$('again').addEventListener('click',restart);
+$('play').addEventListener('click',()=>{if(!q||lock)return;if(P.ex==='eco'){if(!seqOn)playSeq(200)}else listen()});
+$('rep').addEventListener('click',again);
+$('ok').addEventListener('click',confirm);
+$('keys').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||scr!=='game'||!q||!$('end').hidden)return;
+  if(P.ex==='leggi')return answer(b);
+  if(P.ex==='ascolta')return choose(b);
+  if(P.ex==='trova')return findKey(b);
+  if(P.ex==='eco')return echo(b);
+  // in Scrivi la nota i tasti suonano e basta
+  tone(+b.dataset.d);
+  if(!b.classList.contains('tgt')){b.classList.add('down');setTimeout(()=>b.classList.remove('down'),220)}
+});
+// se il tablet si gira o la finestra cambia, la tastiera si ridisegna
+let rz=0;
+addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{
+  if(scr!=='game'||!q||!$('end').hidden||kSig()===ksig)return;
+  keys();sel=null;$('ok').disabled=true;if(P.ex==='scrivi'&&P.tgt&&!lock)key(q.d)?.classList.add('tgt')},150)});
+
+// il pentagramma si allarga con il foglio
+function fit(){
+  const b=$('staff').getBoundingClientRect();if(!b.height)return;const {top,H}=vb();
+  W=Math.round(Math.max(236,Math.min(460,H*b.width/b.height)));$('staff').setAttribute('viewBox',`0 ${top} ${W} ${H}`);
+  if(q&&scr==='game')draw();
+}
+new ResizeObserver(fit).observe($('staff'));
+const hot=window.claude?.hot,start=d=>{
+  d=d||{};
+  if(d.cur&&ST.students[d.cur]){cur=d.cur;loadSettings()}
+  if(d.scr==='game'&&!noStaff()&&d.q&&G[d.q.c]&&onSet()[d.q.d%7]&&d.res&&d.tot&&d.res.length<d.tot&&d.res.every(x=>x&&x.d)){
+    screen('game',EX[P.ex].t,'Menu');res=d.res;miss=d.miss||[];used=new Set(d.used||[]);tot=d.tot;ksig='';fit();ask(d.q);
+  }else if(d.scr==='opts'||d.scr==='game')toOpts();else if(d.scr==='home')toHome();else toWho();
+};
+hot?.snapshot?.(()=>({scr,cur,q:lock?null:q,res,miss,tot,used:[...used]}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
