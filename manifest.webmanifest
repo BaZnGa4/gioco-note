@@ -1,0 +1,19 @@
+{
+  "name": "Che nota è?",
+  "short_name": "Che nota è?",
+  "description": "Gioco per bambini che studiano pianoforte: leggere, ascoltare e scrivere le note, ritmi, tasti neri, accordi e scale.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#e4d2b4",
+  "theme_color": "#e4d2b4",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
